@@ -11,11 +11,11 @@ using namespace std;
 
 class Simulation {
     public:
-        Simulation(double initial_x_pos, double initial_y_pos, double initial_x_vel, double initial_y_vel, double noise, double dt, int N) {         
+        Simulation(double initial_x_pos, double initial_y_pos, double initial_x_vel, double initial_y_vel, double initial_x_accel, double initial_y_accel, double noise, double dt, int N) {         
 
-            Aircraft plane(initial_x_pos, initial_y_pos, initial_x_vel, initial_y_vel);
+            Aircraft plane(initial_x_pos, initial_y_pos, initial_x_vel, initial_y_vel, initial_x_accel, initial_y_accel);
             GPSSensor gps(noise);
-            KalmanFilter filter(initial_x_pos, initial_y_pos, initial_x_vel, initial_y_vel, noise);
+            KalmanFilter filter(initial_x_pos, initial_y_pos, initial_x_vel, initial_y_vel, initial_x_accel, initial_y_accel, noise);
 
             // csv stuff
             ofstream csv_file("simulation_data.csv");

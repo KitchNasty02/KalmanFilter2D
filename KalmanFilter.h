@@ -5,28 +5,28 @@
 
 class KalmanFilter {
     private:
-        // state vector <x_pos_est, y_pos_est, x_vel_est, y_vel_est>
-        Eigen::Vector4d state;
+        // state vector <x_pos, y_pos, x_vel, y_vel, x_acc, y_acc>
+        Eigen::Matrix<double, 6, 1> state;
 
-        Eigen::Matrix4d F; // transition matrix
-        Eigen::Matrix<double, 2, 4> H; // GPS measurement matrix
+        Eigen::Matrix<double, 6, 6> F; // transition matrix
+        Eigen::Matrix<double, 2, 6> H; // GPS measurement matrix
 
         Eigen::Matrix2d R; // mesurement noise covariance
-        Eigen::Matrix4d Q; // process noise matrix
+        Eigen::Matrix<double, 6, 6> Q; // process noise matrix
         double q; // process noise variable
 
         // estimation uncertainty
         // covariance matrix P tracks uncertainty between all combinations of state variables
         // diagonal is uncertainty in each individual state variable
-        Eigen::Matrix4d P;
+        Eigen::Matrix<double, 6, 6> P;
 
 
     public:
-        KalmanFilter(double initial_x_pos, double initial_y_pos, double initial_x_vel, double initial_y_vel, double noise, double process_noise = 0.1) {
+        KalmanFilter(double initial_x_pos, double initial_y_pos, double initial_x_vel, double initial_y_vel, double initial_x_accel, double initial_y_accel, double noise, double process_noise = 0.1) {
             // initialize state and gps matrices
-            state << initial_x_pos, initial_y_pos, initial_x_vel, initial_y_vel;
-            H << 1, 0, 0, 0,
-                 0, 1, 0, 0;
+            state << initial_x_pos, initial_y_pos, initial_x_vel, initial_y_vel, initial_x_accel, initial_y_accel;
+            H << 1, 0, 0, 0, 0, 0,
+                 0, 1, 0, 0, 0, 0;
 
             // initailize R as GPS has independent noise
             R << noise*noise/3.0, 0,
@@ -35,25 +35,41 @@ class KalmanFilter {
             q = process_noise;
             
             // inital uncertainty values (can configure later)
-            P << 10, 0, 0, 0,
-                 0, 10, 0, 0,
-                 0, 0, 10, 0,
-                 0, 0, 0, 10;
+            // P << 10, 0, 0, 0,
+            //      0, 10, 0, 0,
+            //      0, 0, 10, 0,
+            //      0, 0, 0, 10;
+            P = Eigen::MatrixXd::Identity(6, 6) * 1000.0;
         }
 
         void predict(double dt) {
             
             // set transition matrix
-            F << 1, 0, dt, 0,
-                 0, 1, 0, dt,
-                 0, 0, 1, 0,
-                 0, 0, 0, 1;
-
+            F << 1, 0, dt, 0, dt*dt/2, 0,
+                 0, 1, 0, dt, 0, dt*dt/2,
+                 0, 0, 1, 0, dt, 0,
+                 0, 0, 0, 1, 0, dt,
+                 0, 0, 0, 0, 1, 0,
+                 0, 0, 0, 0, 0, 1;
+                 
             // set process noise matrix
-            Q << dt*dt*dt*dt/4, 0, dt*dt*dt/2, 0,
-                 0, dt*dt*dt*dt/4, 0, dt*dt*dt/2,
-                 dt*dt*dt/2, 0, dt*dt, 0,
-                 0, dt*dt*dt/2, 0, dt*dt;
+            // using discrete white noise acceleration model
+            // Q << dt*dt*dt*dt/4, 0, dt*dt*dt/2, 0,
+            //      0, dt*dt*dt*dt/4, 0, dt*dt*dt/2,
+            //      dt*dt*dt/2, 0, dt*dt, 0,
+            //      0, dt*dt*dt/2, 0, dt*dt;
+            double dt2 = dt * dt;
+            double dt3 = dt2 * dt;
+            double dt4 = dt3 * dt;
+            double dt5 = dt4 * dt;
+            double dt6 = dt5 * dt;
+
+            Q << dt6/36.0, 0,        dt5/12.0, 0,        dt4/6.0, 0,
+                 0,        dt6/36.0, 0,        dt5/12.0, 0,       dt4/6.0,
+                 dt5/12.0, 0,        dt4/4.0,  0,        dt3/2.0, 0,
+                 0,        dt5/12.0, 0,        dt4/4.0,  0,       dt3/2.0,
+                 dt4/6.0,  0,        dt3/2.0,  0,        dt2,     0,
+                 0,        dt4/6.0,  0,        dt3/2.0,  0,       dt2;
 
             // multiply by process noise variable (q)
             // assumes same acceleration noise intensity q for x and y
@@ -94,7 +110,7 @@ class KalmanFilter {
                 4x2 matrix
             */
 
-            Eigen::Matrix<double, 4, 2> K = P*H.transpose()*S.inverse();
+            Eigen::Matrix<double, 6, 2> K = P*H.transpose()*S.inverse();
 
 
             // update estimates and uncertainty
@@ -103,26 +119,22 @@ class KalmanFilter {
             state = state + K*y;
 
             // P_new = (I - K*H)*P_pred but can separate into parts
-            P = (Eigen::Matrix4d::Identity() - K*H) * P;
+            P = (Eigen::MatrixXd::Identity(6, 6) - K*H) * P;
 
         }
 
-        double get_x_pos() const {
-            return state[0];
-        }
+        double get_x_pos() const { return state[0]; }
 
-        double get_y_pos() const {
-            return state[1];
-        }
+        double get_y_pos() const { return state[1]; }
 
-        double get_x_vel() const {
-            return state[2];
-        }
+        double get_x_vel() const { return state[2]; }
 
-        double get_y_vel() const {
-            return state[3];
-        }
-};
+        double get_y_vel() const { return state[3]; }
+
+        double get_x_accel() const { return state[4]; }
+        
+        double get_y_accel() const { return state[5]; }
+    };
 
 
 #endif
