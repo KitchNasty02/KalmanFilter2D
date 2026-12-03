@@ -79,7 +79,8 @@ class KalmanFilter {
             state = F * state;
 
             // vel is constant (no prediction)
-
+            
+            // update covariance matrix
             // P_pred = FPF^T + Q
             P = F*P*F.transpose() + Q;
         

@@ -14,7 +14,7 @@ axes[0].plot(df['Kalman_Est_X_Pos'], df['Kalman_Est_Y_Pos'], label='Kalman Estim
 axes[0].set_title('2D Spatial Trajectory', fontsize=12, fontweight='bold')
 axes[0].set_xlabel('X Position (m)')
 axes[0].set_ylabel('Y Position (m)')
-axes[0].legend(loc='upper left')
+axes[0].legend(loc='best')
 axes[0].grid(True, linestyle=':', alpha=0.6)
 axes[0].axis('equal')
 
@@ -25,7 +25,7 @@ axes[1].plot(df['Time'], df['Kalman_Est_X_Pos'], label='Kalman Est X', color='fo
 axes[1].set_title('X Position vs. Time', fontsize=12, fontweight='bold')
 axes[1].set_xlabel('Time (s)')
 axes[1].set_ylabel('X Position (m)')
-axes[1].legend(loc='upper left')
+axes[1].legend(loc='best')
 axes[1].grid(True, linestyle=':', alpha=0.6)
 
 # --- Y Position Over Time ---
@@ -35,7 +35,7 @@ axes[2].plot(df['Time'], df['Kalman_Est_Y_Pos'], label='Kalman Est Y', color='fo
 axes[2].set_title('Y Position vs. Time', fontsize=12, fontweight='bold')
 axes[2].set_xlabel('Time (s)')
 axes[2].set_ylabel('Y Position (m)')
-axes[2].legend(loc='upper left')
+axes[2].legend(loc='best')
 axes[2].grid(True, linestyle=':', alpha=0.6)
 
 plt.tight_layout()
